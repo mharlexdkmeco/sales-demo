@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Intercom Messenger Demo</title>
+
+  <style>
+    :root {
+      --bg: #000;
+      --fg: #fff;
+      --button-bg: #fff;
+      --button-fg: #000;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial;
+      overflow: hidden;
+    }
+
+    .wrapper {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      padding: 2rem;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    h1 {
+      margin: 0 0 1.25rem 0;
+      font-size: 1.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    p {
+      margin: 0 0 1.5rem 0;
+      opacity: 0.9;
+    }
+
+    .btn {
+      display: inline-block;
+      background: var(--button-bg);
+      color: var(--button-fg);
+      border: 1px solid currentColor;
+      padding: 0.6rem 1.1rem;
+      font-size: 1rem;
+      text-decoration: none;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:focus {
+      outline: 3px solid rgba(255, 255, 255, 0.12);
+      outline-offset: 3px;
+    }
+
+    a.livechat-link {
+      color: #00aaff;
+      text-decoration: underline;
+      display: inline-block;
+      margin-top: 1rem;
+      cursor: pointer;
+    }
+
+    a.livechat-link:hover {
+      text-decoration: none;
+    }
+
+    /* Prevent Intercom affecting layout */
+    #intercom-container,
+    .intercom-lightweight-app,
+    .intercom-launcher-frame {
+      position: fixed !important;
+    }
+
+    /* Hide unread number */
+    .intercom-launcher-badge-count {
+      display: none !important;
+    }
+
+    /* Keep red dot visible */
+    .intercom-launcher-badge {
+      width: 10px !important;
+      height: 10px !important;
+      min-width: 10px !important;
+      border-radius: 50% !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="wrapper">
+    <h1>
+      Intercom
+      <a href="#" class="livechat-link" onclick="openIntercomChat(); return false;">
+        Messenger
+      </a>
+      Website
+    </h1>
+
+    <p>
+      We're here to help you with your questions and support needs.
+    </p>
+
+    <button class="btn" aria-label="Chat Now" onclick="openIntercomChat()">
+      Chat Now
+    </button>
+  </div>
+
+  <style>
+  /* =========================
+     CUSTOM HELP LAUNCHER
+     ========================= */
+
+  #intercom-help-button {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+
+    width: 216px;
+    height: 54px;
+
+    background: #ffffff;
+    color: #171717;
+
+    border: none;
+    border-radius: 16px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+
+    cursor: pointer;
+    z-index: 99999;
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  #intercom-help-button:hover {
+    background: #f0f0f0;
+    transform: translateY(-2px);
+  }
+
+  #intercom-help-button[hidden] {
+    display: none;
+  }
+
+  /* Keep the icon on the left */
+
+  .help-icon {
+    position: absolute;
+    left: 16px;
+
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Keep Help perfectly centered */
+
+  .help-text {
+    text-align: center;
+  }
+
+  /* Unread message badge */
+
+  #intercom-unread-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+
+    background: #ff6666;
+    color: #ffffff;
+
+    border-radius: 20px;
+    font-size: 11px;
+    line-height: 20px;
+    text-align: center;
+  }
+</style>
+
+
+<!-- =========================
+     CUSTOM HELP BUTTON
+     ========================= -->
+
+<button
+  id="intercom-help-button"
+  type="button"
+  aria-label="Open Help Messenger"
+  onclick="Intercom('show')">
+
+  <svg
+    class="help-icon"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true">
+
+    <path d="M4 2h16a2 2 0 0 1 2 2v15l-5-3H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
+
+    <path
+      d="M6 9 Q12 15 18 9"
+      fill="none"
+      stroke="white"
+      stroke-width="1.5"
+      stroke-linecap="round"/>
+
+  </svg>
+
+  <span class="help-text">Help</span>
+
+  <span id="intercom-unread-badge" hidden></span>
+
+</button>
+
+
+<script>
+
+  // =========================
+  // INTERCOM SETTINGS
+  // =========================
+
+  window.intercomSettings = {
+    api_base: "https://api-iam.intercom.io",
+
+    app_id: "lu3dtr42",
+
+    // Hide the original launcher
+    hide_default_launcher: true,
+
+    // Hide popup notifications
+    hide_notifications: true
+  };
+
+
+  // =========================
+  // LOAD INTERCOM
+  // =========================
+
+  (function () {
+    var w = window;
+    var ic = w.Intercom;
+
+    if (typeof ic === "function") {
+
+      ic('reattach_activator');
+      ic('update', w.intercomSettings);
+
+    } else {
+
+      var d = document;
+
+      var i = function () {
+        i.c(arguments);
+      };
+
+      i.q = [];
+
+      i.c = function (args) {
+        i.q.push(args);
+      };
+
+      w.Intercom = i;
+
+      var l = function () {
+
+        var s = d.createElement('script');
+
+        s.type = 'text/javascript';
+        s.async = true;
+
+        s.src =
+          'https://widget.intercom.io/widget/lu3dtr42';
+
+        var x = d.getElementsByTagName('script')[0];
+
+        x.parentNode.insertBefore(s, x);
+      };
+
+      if (document.readyState === 'complete') {
+        l();
+      } else if (w.attachEvent) {
+        w.attachEvent('onload', l);
+      } else {
+        w.addEventListener('load', l, false);
+      }
+    }
+  })();
+
+
+  // =========================
+  // OPEN INTERCOM MANUALLY
+  // =========================
+
+  function openIntercomChat() {
+
+    if (window.Intercom) {
+
+      window.Intercom('showNewMessage');
+
+    } else {
+
+      console.log('Intercom not loaded yet');
+
+    }
+  }
+
+
+  // =========================
+  // HIDE HELP BUTTON WHEN OPEN
+  // =========================
+
+  Intercom('onShow', function () {
+
+    document.getElementById(
+      'intercom-help-button'
+    ).hidden = true;
+
+  });
+
+
+  // =========================
+  // SHOW HELP BUTTON WHEN CLOSED
+  // =========================
+
+  Intercom('onHide', function () {
+
+    document.getElementById(
+      'intercom-help-button'
+    ).hidden = false;
+
+  });
+
+
+  // =========================
+  // UPDATE UNREAD MESSAGE BADGE
+  // =========================
+
+  Intercom('onUnreadCountChange', function (count) {
+
+    var badge = document.getElementById(
+      'intercom-unread-badge'
+    );
+
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.hidden = count === 0;
+
+  });
+
+
+  // =========================
+  // AUTO OPEN ON PAGE LOAD
+  // =========================
+
+  window.addEventListener('load', function () {
+
+    setTimeout(function () {
+
+      openIntercomChat();
+
+    }, 1500);
+
+  });
+
+</script>
+
+</body>
+</html>
